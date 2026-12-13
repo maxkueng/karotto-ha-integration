@@ -150,6 +150,27 @@ async def test_events_relay_the_stream_and_resync_after_reconnect(
     assert (await ws.receive_json())["event"] == {"kind": "resync"}
 
 
+async def test_events_close_when_the_entry_unloads(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    mock_api: AiohttpClientMocker,
+    stream: EventStream,
+    config_entry: MockConfigEntry,
+) -> None:
+    await setup_entry(hass, config_entry)
+    await stream.connected.wait()
+    coordinator = config_entry.runtime_data
+    ws = await hass_ws_client(hass)
+    await ws.send_json_auto_id({"type": "karotto/events"})
+    assert (await ws.receive_json())["success"]
+
+    await hass.config_entries.async_unload(config_entry.entry_id)
+
+    assert (await ws.receive_json())["event"] == {"kind": "closed"}
+    coordinator._on_stream_connect()
+    assert not coordinator._stream_listeners
+
+
 async def test_card_is_served_from_the_karotto_server(
     hass: HomeAssistant,
     hass_client_no_auth: ClientSessionGenerator,

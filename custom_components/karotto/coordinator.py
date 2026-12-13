@@ -195,6 +195,14 @@ class KarottoCoordinator(DataUpdateCoordinator[KarottoData]):
         self._stream_listeners.add(listener)
         return lambda: self._stream_listeners.discard(listener)
 
+    @callback
+    def async_close_stream_listeners(self) -> None:
+        """End every listener's stream so the card subscribes to the next coordinator."""
+        listeners = list(self._stream_listeners)
+        self._stream_listeners.clear()
+        for listener in listeners:
+            listener({"kind": "closed"})
+
     def _relay(self, message: dict[str, Any]) -> None:
         for listener in list(self._stream_listeners):
             listener(message)
