@@ -104,6 +104,8 @@ def ws_events(
 
     @callback
     def relay(message: dict[str, Any]) -> None:
+        if message["kind"] == "closed":
+            connection.subscriptions.pop(msg["id"], None)
         connection.send_message(websocket_api.event_message(msg["id"], message))
 
     connection.subscriptions[msg["id"]] = coordinator.async_add_stream_listener(relay)
